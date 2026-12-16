@@ -401,7 +401,7 @@ final class Confetti: NSObject, NSApplicationDelegate {
             let updates = try InteractionPolicy.changes(&args)
             let hotkey = args.removeValue(forKey:"shortcut")
             let o = try Options(args)
-            if args["count"] != nil && o.count < 10 {
+            if args["count"] != nil && dc_valid_options(Double(o.count),1,1,1) == 0 {
                 throw Options.Invalid("Saved counts must be 10–600. One-time effects can use as few as 1.")
             }
             if let hotkey { try shortcut.setFromCLI(hotkey) }
@@ -645,7 +645,7 @@ final class Confetti: NSObject, NSApplicationDelegate {
             }
             piece.opacity = 0
             let flight = Flight(stage:&stage,width:w,height:h,origin:origin,index:i,
-                                radius:kind == 0 ? s*0.6 : s*1.45,start:start,seconds:seconds,wind:wind)
+                                radius:kind == 0 ? s*0.6 : s*1.45,start:start,seconds:seconds,wind:wind,paper:kind == 0)
             let particle: CALayer
             if origin == 4 {
                 particle = CALayer()
@@ -684,26 +684,8 @@ final class Confetti: NSObject, NSApplicationDelegate {
             path.values = flight.points.map { NSValue(point:$0) }
             let spin = CAKeyframeAnimation(keyPath:"transform.rotation.z")
             let flip = CAKeyframeAnimation(keyPath:"transform.scale.x")
-            let phase = Double.random(in:0...6.28)
-            let turns = kind == 0 ? Double.random(in:-16...16) : Double.random(in:-1.3...1.3)
-            let rate = Double.random(in:12...42)
-            var angles = [Double](), scales = [Double]()
-            var angle = kind == 0 ? phase : 0
-            for j in 0...45 {
-                let t = Double(j)/45
-                let pause = j*2 >= (flight.landed ?? 100) && j*2 <= (flight.release ?? 91)
-                if pause || j*2 >= (flight.docked ?? 100) {
-                    let goal = kind == 0 ? (round((angle-Double.pi/2)/Double.pi)+0.5)*Double.pi : 0
-                    angle += (goal-angle)*0.48
-                    scales.append(1)
-                } else {
-                    angle += turns*(1+0.6*sin(phase+13*t))/45
-                    scales.append(0.12+0.88*abs(cos(phase+rate*t+sin(phase+8*t))))
-                }
-                angles.append(angle)
-            }
-            spin.values = angles
-            flip.values = scales
+            spin.values = flight.angles
+            flip.values = flight.flips
             let fade = CAKeyframeAnimation(keyPath:"opacity")
             fade.values = [1,1,0]
             fade.keyTimes = [0,0.88,1]

@@ -1,10 +1,14 @@
 # Desktop Confetti
 
-Launch confetti across your Mac with a keyboard shortcut, a terminal command, or a local AI agent. Particles land on window edges, collect on the Dock, and scatter as you move the pointer. Try hovering over a falling egg to hatch a chick.
+Launch confetti across your Mac or Windows desktop with a keyboard shortcut, a terminal command, or a local AI agent. Particles land on window edges, collect on the Dock or taskbar, and scatter as you move the pointer. Try hovering over a falling egg to hatch a chick.
 
 [Download for Apple silicon](https://github.com/LvDingzhou/DesktopConfetti/releases/latest/download/DesktopConfetti-arm64.zip) · [Releases](https://github.com/LvDingzhou/DesktopConfetti/releases) · [Agent setup](#connect-an-agent) · [Build from source](#build-from-source)
 
 ## Quick start
+
+**Windows 10/11 x64:** Get `DesktopConfetti-Windows-x64.zip` from [Releases](https://github.com/LvDingzhou/DesktopConfetti/releases) when available, extract the whole folder and launch `DesktopConfetti.exe`. Press **Ctrl + Alt + Space**. See the [Windows guide](Windows/README.md) for CLI installation, shortcuts and agent setup. Releases through v1.20 are Mac-only.
+
+**macOS 14+ (Apple silicon):**
 
 1. Unzip the download, move **DesktopConfetti.app** to Applications, and open it. The release targets macOS 14 or later on Apple silicon. It is ad hoc signed and has not been notarized by Apple. If macOS blocks the download, you can build from source below.
 2. Press **Control + Option + Command + Space** or click **Play now**. Press again to add another burst while the first one is still moving.
@@ -85,16 +89,28 @@ Each folder below receives `skills/desktop-confetti/SKILL.md`. Rule paths are re
 
 ## Build from source
 
-Use a Mac with the Swift compiler and macOS SDK. The build creates an ad hoc signed app for the host architecture. Quit any running copy before testing a different build.
+Both apps call the same C++17 library in [core](core) through a C ABI. It computes trajectories in bottom-left coordinates, collisions, rotation and flip keyframes, pointer interactions, event masks, cooldowns and playback-option bounds. Platform adapters own window discovery, drawing, shortcuts, storage and agent installation. macOS links the core into Swift and Windows loads it as an x64 DLL.
+
+### macOS
+
+Use Xcode command line tools and a macOS SDK. The script builds and ad hoc signs for the host architecture. Quit other copies before testing.
 
 ```sh
-./build.sh
+TEST=1 ./build.sh
 open build/DesktopConfetti.app
 ```
 
-Run the policy and installation tests after building. The installer tests use a temporary home directory.
+### Windows
 
-```sh
-swiftc Tests/main.swift Sources/Policy.swift Sources/Options.swift Sources/Installer.swift -o build/test
-build/test
+Use PowerShell, CMake 3.21+, Visual Studio 2022 with Desktop development with C++ and .NET Framework 4.8. From the repository root:
+
+```powershell
+./Windows/build.ps1 -Test
+./build/windows/DesktopConfetti.exe
 ```
+
+### Review and release
+
+Pull requests targeting main run both builds and tests. Download the two archives from the Actions run and test the same commit on both desktops before merging. Verify all six launch styles, cursor and multi-display modes, hover pairs, window and Dock/taskbar interaction, repeated bursts, shortcut changes and CLI playback.
+
+After merging, push one new version tag on main (`vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH`). The release job verifies ancestry and waits for both builds, then publishes the macOS arm64 and Windows x64 ZIPs and SHA-256 checksums together. Branch builds and manual runs never publish a release.
