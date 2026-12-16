@@ -1,0 +1,4 @@
+interface:
+  display_name: "Desktop Confetti"
+  short_description: "Play effects on macOS and check live agent preferences"
+  default_prompt: "Use $desktop-confetti to launch a burst of confetti on my desktop."
