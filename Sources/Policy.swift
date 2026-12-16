@@ -18,16 +18,14 @@ struct InteractionPolicy {
         mode = d.string(forKey:"interactionMode") ?? "natural"
         cooldown = d.object(forKey:"cooldown") as? Int ?? 300
         custom = (d.string(forKey:"customEvents") ?? Self.natural.joined(separator:",")).split(separator:",").map(String.init)
-        remaining = max(0,Int(ceil(Double(cooldown)-max(0,now-d.double(forKey:"lastReaction")))))
+        remaining = Int(dc_remaining(Int32(clamping: cooldown), now - d.double(forKey:"lastReaction")))
     }
     var allowed: [String] {
-        switch mode {
-        case "reserved": return ["breakthrough"]
-        case "natural": return Self.natural
-        case "lively": return Self.events
-        case "custom": return Self.events.filter { custom.contains($0) }
-        default: return []
+        let mask = Self.events.enumerated().reduce(Int32(0)) { flags, entry in
+            custom.contains(entry.element) ? flags | (1 << entry.offset) : flags
         }
+        let allowed = dc_events(Int32(Self.modes.firstIndex(of: mode) ?? 0), mask)
+        return Self.events.indices.compactMap { (allowed & (1 << $0)) != 0 ? Self.events[$0] : nil }
     }
     var info: [String:Any] {
         ["localAgents":localAgents,"mode":mode,"events":allowed,"cooldown":cooldown,"remaining":remaining]

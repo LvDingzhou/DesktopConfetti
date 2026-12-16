@@ -3,7 +3,6 @@ import Foundation
 struct Options {
     static let types = ["confetti","star","heart","flower","balloon","sparkle","custom"]
     static let origins = ["sides","center","top","fireworks","meteor","ring"]
-    static let valid = ["type","emoji","count","size","duration","origin","screen","color","on-hit","pairs"]
     let rgb: Int
     let kind, origin, count: Int
     let size, seconds: Double
@@ -17,15 +16,16 @@ struct Options {
     }
 
     init(_ args: [String:String], prefs: UserDefaults = .standard) throws {
-        if let key = args.keys.first(where:{ !Self.valid.contains($0) }) { throw Invalid("Unknown option --" + key) }
+        if let key = args.keys.first(where:{ dc_option($0) < 0 }) { throw Invalid("Unknown option --" + key) }
         func index(_ key: String, _ choices: [String], _ fallback: Int) throws -> Int {
             guard let value = args[key] else { return fallback }
             guard let i = choices.firstIndex(of:value) else { throw Invalid("--" + key + " must be one of: " + choices.joined(separator:", ")) }
             return i
         }
-        func number(_ key: String, _ range: ClosedRange<Double>, _ fallback: Double) throws -> Double {
+        func number(_ key: String, _ fallback: Double) throws -> Double {
             guard let value = args[key] else { return fallback }
-            guard let n = Double(value), range.contains(n) else { throw Invalid("--" + key + " must be in the range " + String(describing:range)) }
+            guard let n = Double(value), dc_valid_options(1, key == "size" ? n : 1,
+                key == "duration" ? n : 1, 0) != 0 else { throw Invalid("Invalid --" + key) }
             return n
         }
         var requested: [String:String]?
@@ -74,10 +74,10 @@ struct Options {
             rgb = prefs.integer(forKey:"textRGB")
             randomInk = try index("color",["fixed","random"],prefs.bool(forKey:"randomInk") ? 1 : 0) == 1
         }
-        size = try number("size",0.5...2.5,prefs.double(forKey:"size"))
-        seconds = try number("duration",1...10,prefs.double(forKey:"seconds"))
+        size = try number("size",prefs.double(forKey:"size"))
+        seconds = try number("duration",prefs.double(forKey:"seconds"))
         if let value = args["count"] {
-            guard let n = Int(value), (1...600).contains(n) else { throw Invalid("--count must be an integer from 1 to 600.") }
+            guard let n = Int(value), dc_valid_options(Double(n),1,1,0) != 0 else { throw Invalid("--count must be an integer from 1 to 600.") }
             count = n
         } else { count = prefs.integer(forKey:"count") }
     }
