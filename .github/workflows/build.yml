@@ -45,7 +45,9 @@ jobs:
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
           TEST=1 ./build.sh
-          lipo -verify_arch arm64 build/DesktopConfetti.app/Contents/MacOS/DesktopConfetti
+          for binary in DesktopConfetti confetti; do
+            lipo "build/DesktopConfetti.app/Contents/MacOS/$binary" -verify_arch arm64
+          done
           ditto -c -k --keepParent build/DesktopConfetti.app DesktopConfetti-arm64.zip
       - uses: actions/upload-artifact@v4
         with:
